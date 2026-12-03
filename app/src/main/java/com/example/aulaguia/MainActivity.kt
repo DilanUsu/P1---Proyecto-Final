@@ -1,9 +1,11 @@
 package com.example.aulaguia
 
 import android.Manifest
+import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.ComponentActivity
@@ -126,9 +128,17 @@ fun AppNavegacion(
                 errorMensaje = error,
                 procesando = procesando,
                 onLoginExitoso = { email, contrasena ->
-                    vm.login(email, contrasena) { navController.irAInicio() }
+                    vm.login(email, contrasena) {
+                        context.toast("Sesión iniciada")
+                        navController.irAInicio()
+                    }
                 },
-                onLoginDemo = { vm.cargarDemo { navController.irAInicio() } },
+                onLoginDemo = {
+                    vm.cargarDemo {
+                        context.toast("Entraste a la demostración")
+                        navController.irAInicio()
+                    }
+                },
                 onIrARegistro = {
                     vm.limpiarErrores()
                     navController.navigate(Ruta.Registro)
@@ -143,7 +153,10 @@ fun AppNavegacion(
                 errorExterno = error,
                 procesando = procesando,
                 onRegistrar = { nombre, email, contrasena, avatarKey, fotoUri ->
-                    vm.registrar(nombre, email, contrasena, avatarKey, fotoUri) { navController.irAInicio() }
+                    vm.registrar(nombre, email, contrasena, avatarKey, fotoUri) {
+                        context.toast("Cuenta creada")
+                        navController.irAInicio()
+                    }
                 },
                 onVolver = {
                     vm.limpiarErrores()
@@ -168,7 +181,10 @@ fun AppNavegacion(
                 onAgregarGrupo = { navController.navigate(Ruta.AgregarGrupo) },
                 onAgregarSalon = { navController.navigate(Ruta.AgregarSalon) },
                 onIrAPerfil = { navController.navigate(Ruta.EditarPerfil) },
-                onCerrarSesion = { vm.cerrarSesion { navController.irALogin() } },
+                onCerrarSesion = { vm.cerrarSesion {
+                    context.toast("Sesión cerrada")
+                    navController.irALogin()
+                } },
                 onVerDetalleSalon = { salonId -> navController.navigate(Ruta.DetalleSalon(salonId)) },
                 onExportar = vm::exportar,
                 onImportar = vm::importar,
@@ -184,9 +200,15 @@ fun AppNavegacion(
                 usuario = usuarioActivo,
                 errorMensaje = error,
                 onGuardarPerfil = { nombre, email, avatarKey, fotoUri ->
-                    vm.guardarPerfil(nombre, email, avatarKey, fotoUri) { navController.popBackStack() }
+                    vm.guardarPerfil(nombre, email, avatarKey, fotoUri) {
+                        context.toast("Perfil actualizado")
+                        navController.popBackStack()
+                    }
                 },
-                onCerrarSesion = { vm.cerrarSesion { navController.irALogin() } },
+                onCerrarSesion = { vm.cerrarSesion {
+                    context.toast("Sesión cerrada")
+                    navController.irALogin()
+                } },
                 onVolver = {
                     vm.limpiarErrores()
                     navController.popBackStack()
@@ -223,7 +245,12 @@ fun AppNavegacion(
             val salones by vm.salones.collectAsStateWithLifecycle()
             PantallaAgregarGrupo(
                 salones = salones,
-                onGuardar = { grupo -> vm.guardarGrupo(grupo) { navController.popBackStack() } },
+                onGuardar = { grupo ->
+                    vm.guardarGrupo(grupo) {
+                        context.toast("Grupo guardado")
+                        navController.popBackStack()
+                    }
+                },
                 onVolver = { navController.popBackStack() }
             )
         }
@@ -237,7 +264,12 @@ fun AppNavegacion(
                 PantallaAgregarGrupo(
                     grupoExistente = it,
                     salones = salones,
-                    onGuardar = { editado -> vm.guardarGrupo(editado) { navController.popBackStack() } },
+                    onGuardar = { editado ->
+                        vm.guardarGrupo(editado) {
+                            context.toast("Grupo actualizado")
+                            navController.popBackStack()
+                        }
+                    },
                     onVolver = { navController.popBackStack() }
                 )
             }
@@ -245,7 +277,12 @@ fun AppNavegacion(
 
         composable<Ruta.AgregarSalon> {
             PantallaAgregarSalon(
-                onGuardar = { salon -> vm.guardarSalon(salon) { navController.popBackStack() } },
+                onGuardar = { salon ->
+                    vm.guardarSalon(salon) {
+                        context.toast("Salón guardado")
+                        navController.popBackStack()
+                    }
+                },
                 onVolver = { navController.popBackStack() }
             )
         }
@@ -257,7 +294,12 @@ fun AppNavegacion(
             salon?.let {
                 PantallaAgregarSalon(
                     salonExistente = it,
-                    onGuardar = { editado -> vm.guardarSalon(editado) { navController.popBackStack() } },
+                    onGuardar = { editado ->
+                        vm.guardarSalon(editado) {
+                            context.toast("Salón actualizado")
+                            navController.popBackStack()
+                        }
+                    },
                     onVolver = { navController.popBackStack() }
                 )
             }
@@ -276,7 +318,10 @@ fun AppNavegacion(
                 notas = notas,
                 onVolver = { navController.popBackStack() },
                 onEditar = { navController.navigate(Ruta.EditarSalon(salonId)) },
-                onAgregarNota = { texto -> vm.agregarNota(salonId, texto) },
+                onAgregarNota = { texto ->
+                    vm.agregarNota(salonId, texto)
+                    context.toast("Nota agregada")
+                },
                 onEliminarNota = vm::eliminarNota
             )
         }
@@ -295,4 +340,8 @@ private fun NavHostController.irAInicio() = navigate(Ruta.Inicio) {
 private fun NavHostController.irALogin() = navigate(Ruta.Login) {
     popUpTo(graph.id) { inclusive = true }
     launchSingleTop = true
+}
+
+private fun Context.toast(mensaje: String) {
+    Toast.makeText(this, mensaje, Toast.LENGTH_SHORT).show()
 }
