@@ -4,10 +4,6 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.example.aulaguia.util.Horario
 
-/**
- * Versión 3 a 4: el horario pasa de ser solo texto a tener días y horas reales.
- * Los grupos que ya existían se convierten leyendo su texto, así no se pierde nada.
- */
 val MIGRACION_3_4 = object : Migration(3, 4) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL("ALTER TABLE grupos ADD COLUMN dias INTEGER NOT NULL DEFAULT 0")
@@ -30,7 +26,6 @@ val MIGRACION_3_4 = object : Migration(3, 4) {
             }
         }
 
-        // Limpieza de datos que la versión anterior pudo dejar sueltos
         db.execSQL("DELETE FROM notas WHERE salonId NOT IN (SELECT id FROM salones)")
         db.execSQL(
             "UPDATE grupos SET salonId = 0, salonNombre = 'Sin salón' " +
@@ -39,12 +34,6 @@ val MIGRACION_3_4 = object : Migration(3, 4) {
     }
 }
 
-/**
- * Versión 4 a 5: cada salón y grupo ahora pertenece a una cuenta, así los datos de
- * la demo ya no aparecen en las demás cuentas. Lo que ya existía se asigna a la
- * cuenta demo si existe (porque la demo fue la que cargó esos datos) o, si no, a la
- * primera cuenta registrada.
- */
 val MIGRACION_4_5 = object : Migration(4, 5) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL("ALTER TABLE salones ADD COLUMN usuarioId INTEGER NOT NULL DEFAULT 0")
@@ -61,5 +50,11 @@ val MIGRACION_4_5 = object : Migration(4, 5) {
         """.trimIndent()
         db.execSQL("UPDATE salones SET usuarioId = $dueno")
         db.execSQL("UPDATE grupos SET usuarioId = $dueno")
+    }
+}
+
+val MIGRACION_5_6 = object : Migration(5, 6) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE salones ADD COLUMN fotoUri TEXT")
     }
 }

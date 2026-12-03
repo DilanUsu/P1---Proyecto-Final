@@ -4,10 +4,8 @@ import androidx.room.*
 import com.example.aulaguia.data.entity.Salon
 import kotlinx.coroutines.flow.Flow
 
-/** Todas las consultas filtran por usuarioId: cada cuenta solo ve sus propios salones. */
 @Dao
 interface SalonDao {
-
     @Query("SELECT * FROM salones WHERE usuarioId = :usuarioId ORDER BY edificio, nombre")
     fun obtenerTodos(usuarioId: Int): Flow<List<Salon>>
 
@@ -38,7 +36,6 @@ interface SalonDao {
     @Query("UPDATE grupos SET salonNombre = :nombre WHERE salonId = :salonId")
     suspend fun renombrarEnGrupos(salonId: Int, nombre: String)
 
-    /** Borra el salón y sus notas, y deja sus grupos sin salón, todo en una transacción. */
     @Transaction
     suspend fun eliminar(salon: Salon) {
         eliminarNotasDeSalon(salon.id)
@@ -46,7 +43,6 @@ interface SalonDao {
         eliminarSolo(salon)
     }
 
-    /** Actualiza el salón y el nombre que muestran sus grupos. */
     @Transaction
     suspend fun actualizarConGrupos(salon: Salon, etiqueta: String) {
         actualizar(salon)
@@ -58,6 +54,15 @@ interface SalonDao {
 
     @Query("SELECT COUNT(*) FROM salones WHERE usuarioId = :usuarioId")
     fun contarSalones(usuarioId: Int): Flow<Int>
+
+    @Query(
+        "SELECT * FROM salones WHERE usuarioId = :usuarioId " +
+            "AND LOWER(TRIM(nombre)) = LOWER(TRIM(:nombre)) AND LOWER(TRIM(edificio)) = LOWER(TRIM(:edificio)) LIMIT 1"
+    )
+    suspend fun buscarPorNombre(usuarioId: Int, nombre: String, edificio: String): Salon?
+
+    @Query("SELECT fotoUri FROM salones WHERE fotoUri IS NOT NULL")
+    suspend fun fotosEnUso(): List<String>
 
     @Query("SELECT COUNT(*) FROM salones WHERE usuarioId = :usuarioId")
     suspend fun contarDeUsuario(usuarioId: Int): Int

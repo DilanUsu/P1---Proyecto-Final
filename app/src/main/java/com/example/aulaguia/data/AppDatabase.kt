@@ -13,18 +13,12 @@ import com.example.aulaguia.data.entity.Nota
 import com.example.aulaguia.data.entity.Salon
 import com.example.aulaguia.data.entity.Usuario
 
-/**
- * Base de datos local Room.
- * Todo se guarda en el teléfono, funciona offline.
- * Los datos persisten entre sesiones de la app.
- */
 @Database(
     entities = [Salon::class, Grupo::class, Nota::class, Usuario::class],
-    version = 5,
+    version = 6,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
-
     abstract fun salonDao(): SalonDao
     abstract fun grupoDao(): GrupoDao
     abstract fun notaDao(): NotaDao
@@ -41,8 +35,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "aulaguia_database"
                 )
-                    // Las migraciones conservan los datos al actualizar la app
-                    .addMigrations(MIGRACION_3_4, MIGRACION_4_5)
+                    .addMigrations(MIGRACION_3_4, MIGRACION_4_5, MIGRACION_5_6)
                     .fallbackToDestructiveMigrationOnDowngrade(dropAllTables = true)
                     .build()
                     .also { INSTANCIA = it }

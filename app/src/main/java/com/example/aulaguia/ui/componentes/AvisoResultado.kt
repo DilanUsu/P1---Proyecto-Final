@@ -39,16 +39,10 @@ import com.example.aulaguia.ui.theme.Error
 import com.example.aulaguia.ui.theme.Exito
 import kotlinx.coroutines.delay
 
-/** Resultado de una operación; el id hace que dos avisos iguales seguidos se animen de nuevo. */
 data class Aviso(val exito: Boolean, val mensaje: String, val id: Long = System.nanoTime())
 
-/**
- * Aviso centrado con una palomita verde que se dibuja sola cuando algo sale bien,
- * o una tache roja cuando falla. Desaparece solo después de un momento.
- */
 @Composable
 fun AvisoResultado(aviso: Aviso?, onTerminar: () -> Unit) {
-    // Se conserva el último aviso para que se vea mientras termina la animación de salida
     var ultimo by remember { mutableStateOf(aviso) }
     if (aviso != null) ultimo = aviso
 
@@ -121,7 +115,6 @@ private fun TarjetaAviso(aviso: Aviso) {
                             lineTo(w * x2, w * y2)
                             if (x3 != null && y3 != null) lineTo(w * x3, w * y3)
                         }
-                    // Dibuja solo la parte del trazo que corresponde al avance de la animación
                     fun parcialDe(figura: Path, avance: Float, destino: Path) {
                         val medida = PathMeasure().apply { setPath(figura, false) }
                         medida.getSegment(0f, medida.length * avance.coerceIn(0f, 1f), destino, true)
@@ -130,7 +123,6 @@ private fun TarjetaAviso(aviso: Aviso) {
                     if (aviso.exito) {
                         parcialDe(linea(0.28f, 0.52f, 0.44f, 0.68f, 0.73f, 0.36f), progreso.value, parcial)
                     } else {
-                        // La tache tiene dos líneas: se dibujan una tras otra
                         val p = progreso.value * 2
                         parcialDe(linea(0.33f, 0.33f, 0.67f, 0.67f), p, parcial)
                         if (p > 1f) parcialDe(linea(0.67f, 0.33f, 0.33f, 0.67f), p - 1f, parcial)

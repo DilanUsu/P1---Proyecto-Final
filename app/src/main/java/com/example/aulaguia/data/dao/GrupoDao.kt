@@ -4,10 +4,8 @@ import androidx.room.*
 import com.example.aulaguia.data.entity.Grupo
 import kotlinx.coroutines.flow.Flow
 
-/** Todas las consultas filtran por usuarioId: cada cuenta solo ve sus propios grupos. */
 @Dao
 interface GrupoDao {
-
     @Query("SELECT * FROM grupos WHERE usuarioId = :usuarioId ORDER BY semestre DESC, horaInicio, nombre")
     fun obtenerTodos(usuarioId: Int): Flow<List<Grupo>>
 

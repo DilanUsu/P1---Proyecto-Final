@@ -3,11 +3,6 @@ package com.example.aulaguia.data
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
-/**
- * Archivo de respaldo de Aulateca (JSON). Se guarda fuera de la app con el
- * selector de archivos de Android y se puede volver a cargar después.
- * No incluye contraseñas ni datos de la cuenta, solo salones, grupos y notas.
- */
 @Serializable
 data class Respaldo(
     val app: String = APP,
@@ -29,7 +24,6 @@ data class Respaldo(
     }
 }
 
-/** El id solo sirve para relacionar grupos y notas con su salón dentro del archivo. */
 @Serializable
 data class SalonRespaldo(
     val id: Int,

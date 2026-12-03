@@ -1,5 +1,10 @@
 package com.example.aulaguia.pantallas
 
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -10,15 +15,20 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.aulaguia.data.entity.Salon
+import androidx.core.content.ContextCompat
+import com.example.aulaguia.ui.componentes.FotoSalon
+import com.example.aulaguia.ui.componentes.guardarFotoSalon
+import com.example.aulaguia.ui.componentes.uriParaCamara
+import com.example.aulaguia.ui.theme.CafeAcento
 import com.example.aulaguia.ui.theme.CafePrimario
-
-// ═══════════════════════════════════════════
-//  Formulario para agregar un Salón nuevo
-// ═══════════════════════════════════════════
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -34,6 +44,27 @@ fun PantallaAgregarSalon(
     var referencia by remember { mutableStateOf(salonExistente?.referencia ?: "") }
     var capacidad by remember { mutableStateOf(salonExistente?.capacidad?.takeIf { it > 0 }?.toString() ?: "") }
     var equipamiento by remember { mutableStateOf(salonExistente?.equipamiento ?: "") }
+    var fotoUri by remember { mutableStateOf(salonExistente?.fotoUri) }
+
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val usarFoto: (android.net.Uri) -> Unit = { origen ->
+        scope.launch { guardarFotoSalon(context, origen)?.let { fotoUri = it } }
+    }
+    val galeria = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        uri?.let(usarFoto)
+    }
+    val camara = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { tomada ->
+        if (tomada) usarFoto(uriParaCamara(context))
+    }
+    val permisoCamara = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { concedido ->
+        if (concedido) camara.launch(uriParaCamara(context))
+    }
+    val tomarFoto = {
+        val concedido = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
+            PackageManager.PERMISSION_GRANTED
+        if (concedido) camara.launch(uriParaCamara(context)) else permisoCamara.launch(Manifest.permission.CAMERA)
+    }
 
     Scaffold(
         topBar = {
@@ -59,7 +90,6 @@ fun PantallaAgregarSalon(
                 .padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Nombre
             OutlinedTextField(
                 value = nombre,
                 onValueChange = { nombre = it },
@@ -71,7 +101,6 @@ fun PantallaAgregarSalon(
                 singleLine = true
             )
 
-            // Edificio
             OutlinedTextField(
                 value = edificio,
                 onValueChange = { edificio = it },
@@ -83,7 +112,6 @@ fun PantallaAgregarSalon(
                 singleLine = true
             )
 
-            // Piso
             OutlinedTextField(
                 value = piso,
                 onValueChange = { piso = it },
@@ -95,7 +123,6 @@ fun PantallaAgregarSalon(
                 singleLine = true
             )
 
-            // Referencia (campo importante)
             OutlinedTextField(
                 value = referencia,
                 onValueChange = { referencia = it },
@@ -111,7 +138,6 @@ fun PantallaAgregarSalon(
                 maxLines = 3
             )
 
-            // Capacidad
             OutlinedTextField(
                 value = capacidad,
                 onValueChange = { capacidad = it.filter { c -> c.isDigit() }.take(4) },
@@ -123,7 +149,6 @@ fun PantallaAgregarSalon(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
             )
 
-            // Equipamiento
             OutlinedTextField(
                 value = equipamiento,
                 onValueChange = { equipamiento = it },
@@ -136,9 +161,58 @@ fun PantallaAgregarSalon(
                 maxLines = 3
             )
 
+            Card(
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+            ) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    val foto = fotoUri
+                    if (foto != null) {
+                        FotoSalon(
+                            foto,
+                            Modifier
+                                .fillMaxWidth()
+                                .height(180.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                        )
+                    } else {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Rounded.AddAPhoto, null, tint = CafeAcento)
+                            Spacer(Modifier.width(10.dp))
+                            Text(
+                                "Foto del salón o de su entrada (opcional). Ayuda a reconocerlo a la primera.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        OutlinedButton(onClick = tomarFoto, shape = RoundedCornerShape(12.dp)) {
+                            Icon(Icons.Rounded.PhotoCamera, null, Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("Cámara")
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                galeria.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                            },
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Icon(Icons.Rounded.PhotoLibrary, null, Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("Galería")
+                        }
+                        if (foto != null) {
+                            TextButton(onClick = { fotoUri = null }) {
+                                Text("Quitar", color = MaterialTheme.colorScheme.error)
+                            }
+                        }
+                    }
+                }
+            }
+
             Spacer(modifier = Modifier.height(8.dp))
 
-            // Botón guardar
             Button(
                 onClick = {
                     val salon = Salon(
@@ -148,7 +222,8 @@ fun PantallaAgregarSalon(
                         piso = piso.trim(),
                         referencia = referencia.trim(),
                         capacidad = capacidad.toIntOrNull() ?: 0,
-                        equipamiento = equipamiento.trim()
+                        equipamiento = equipamiento.trim(),
+                        fotoUri = fotoUri
                     )
                     onGuardar(salon)
                 },

@@ -2,33 +2,23 @@ package com.example.aulaguia.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// ═══════════════════════════════════════════
-//  Paleta de colores café / warm brown
-//  Inspirada en diseños tipo finanzas/wallet
-// ═══════════════════════════════════════════
+val CafePrimario       = Color(0xFF6D4C2E)
+val CafePrimarioLight  = Color(0xFF8B6914)
+val CafeAcento         = Color(0xFFD4A574)
 
-// Primarios
-val CafePrimario       = Color(0xFF6D4C2E)   // Café rico
-val CafePrimarioLight  = Color(0xFF8B6914)   // Café dorado
-val CafeAcento         = Color(0xFFD4A574)   // Tan claro / acento
+val FondoClaro         = Color(0xFFF5EDE3)
+val SuperficieClara    = Color(0xFFFFFFFF)
+val TarjetaClara       = Color(0xFFFFF8F0)
 
-// Fondos modo claro
-val FondoClaro         = Color(0xFFF5EDE3)   // Crema suave
-val SuperficieClara    = Color(0xFFFFFFFF)   // Blanco
-val TarjetaClara       = Color(0xFFFFF8F0)   // Blanco cálido
+val FondoOscuro        = Color(0xFF1A1410)
+val SuperficieOscura   = Color(0xFF2C2218)
+val TarjetaOscura      = Color(0xFF3A2E22)
 
-// Fondos modo oscuro
-val FondoOscuro        = Color(0xFF1A1410)   // Café muy oscuro
-val SuperficieOscura   = Color(0xFF2C2218)   // Café oscuro
-val TarjetaOscura      = Color(0xFF3A2E22)   // Café medio oscuro
-
-// Texto
 val TextoPrimarioClaro   = Color(0xFF2C1810)
 val TextoSecundarioClaro = Color(0xFF7A6555)
 val TextoPrimarioOscuro  = Color(0xFFF5E6D3)
 val TextoSecundarioOscuro= Color(0xFFB8A090)
 
-// Extras
 val Exito   = Color(0xFF4CAF50)
 val Alerta  = Color(0xFFFF9800)
 val Error   = Color(0xFFE53935)

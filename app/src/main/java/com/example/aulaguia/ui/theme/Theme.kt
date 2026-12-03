@@ -5,11 +5,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
-// ═══════════════════════════════════════════
-//  Tema principal de Aulateca
-//  Colores cálidos café / marrón
-// ═══════════════════════════════════════════
-
 private val EsquemaClaro = lightColorScheme(
     primary            = CafePrimario,
     onPrimary          = Color.White,
@@ -49,7 +44,6 @@ fun AulatecaTheme(
 ) {
     val esquema = if (darkTheme) EsquemaOscuro else EsquemaClaro
 
-    // Los colores de las barras del sistema los ajusta enableEdgeToEdge() en MainActivity
     MaterialTheme(
         colorScheme = esquema,
         typography = AppTypography,

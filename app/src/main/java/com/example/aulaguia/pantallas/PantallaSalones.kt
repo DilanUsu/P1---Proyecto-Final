@@ -1,9 +1,10 @@
 package com.example.aulaguia.pantallas
 
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -17,13 +18,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.aulaguia.data.entity.Salon
+import com.example.aulaguia.ui.componentes.RecorridoGuia
+import com.example.aulaguia.ui.componentes.guia
+import com.journeyapps.barcodescanner.ScanContract
+import com.journeyapps.barcodescanner.ScanOptions
 import com.example.aulaguia.ui.theme.CafeAcento
 import com.example.aulaguia.ui.theme.CafePrimario
-
-// ═══════════════════════════════════════════
-//  Pantalla de Salones
-//  Lista de salones con ubicación y referencia
-// ═══════════════════════════════════════════
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -32,8 +32,21 @@ fun PantallaSalones(
     onVolver: () -> Unit,
     onAgregarSalon: () -> Unit,
     onVerDetalle: (Int) -> Unit,
-    onEliminarSalon: (Salon) -> Unit
+    onEliminarSalon: (Salon) -> Unit,
+    onQrLeido: (String) -> Unit = {}
 ) {
+    val escanear = rememberLauncherForActivityResult(ScanContract()) { resultado ->
+        resultado.contents?.let(onQrLeido)
+    }
+    val abrirEscaner = {
+        escanear.launch(
+            ScanOptions()
+                .setDesiredBarcodeFormats(ScanOptions.QR_CODE)
+                .setPrompt("Apunta al código QR del salón")
+                .setBeepEnabled(false)
+                .setOrientationLocked(false)
+        )
+    }
     var salonAEliminar by remember { mutableStateOf<Salon?>(null) }
     var busqueda by rememberSaveable { mutableStateOf("") }
     val filtrados = remember(salones, busqueda) {
@@ -47,6 +60,7 @@ fun PantallaSalones(
         }
     }
 
+    Box(Modifier.fillMaxSize()) {
     Scaffold(
         topBar = {
             TopAppBar(
@@ -56,6 +70,11 @@ fun PantallaSalones(
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Volver")
                     }
                 },
+                actions = {
+                    IconButton(onClick = abrirEscaner, modifier = Modifier.guia("salones.qr")) {
+                        Icon(Icons.Rounded.QrCodeScanner, "Escanear QR de un salón")
+                    }
+                },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.background
                 )
@@ -63,6 +82,7 @@ fun PantallaSalones(
         },
         floatingActionButton = {
             FloatingActionButton(
+                modifier = Modifier.guia("salones.agregar"),
                 onClick = onAgregarSalon,
                 containerColor = CafePrimario,
                 contentColor = Color.White
@@ -96,6 +116,12 @@ fun PantallaSalones(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    Spacer(modifier = Modifier.height(16.dp))
+                    OutlinedButton(onClick = abrirEscaner) {
+                        Icon(Icons.Rounded.QrCodeScanner, null, Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Escanear QR de un salón")
+                    }
                 }
             }
         } else {
@@ -110,16 +136,19 @@ fun PantallaSalones(
                 if (filtrados.isEmpty()) {
                     item { SinResultados(busqueda) }
                 }
-                items(filtrados, key = { it.id }) { salon ->
+                itemsIndexed(filtrados, key = { _, salon -> salon.id }) { indice, salon ->
                     TarjetaSalon(
                         salon = salon,
                         onClick = { onVerDetalle(salon.id) },
-                        onEliminar = { salonAEliminar = salon }
+                        onEliminar = { salonAEliminar = salon },
+                        modifier = if (indice == 0) Modifier.guia("salones.tarjeta") else Modifier
                     )
                 }
                 item { Spacer(modifier = Modifier.height(80.dp)) }
             }
         }
+    }
+        RecorridoGuia("salones", PasosGuia.SALONES, activa = salones.isNotEmpty())
     }
 
     salonAEliminar?.let { salon ->
@@ -149,10 +178,11 @@ fun PantallaSalones(
 private fun TarjetaSalon(
     salon: Salon,
     onClick: () -> Unit,
-    onEliminar: () -> Unit
+    onEliminar: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     Card(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(16.dp),
@@ -184,7 +214,6 @@ private fun TarjetaSalon(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            // Edificio y piso
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
                     Icons.Rounded.Business,
@@ -200,7 +229,6 @@ private fun TarjetaSalon(
                 )
             }
 
-            // Referencia
             if (salon.referencia.isNotBlank()) {
                 Spacer(modifier = Modifier.height(4.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -219,7 +247,6 @@ private fun TarjetaSalon(
                 }
             }
 
-            // Capacidad
             if (salon.capacidad > 0) {
                 Spacer(modifier = Modifier.height(4.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -240,7 +267,6 @@ private fun TarjetaSalon(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            // Indicador de "ver más"
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.End,

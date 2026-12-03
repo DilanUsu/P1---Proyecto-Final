@@ -4,10 +4,8 @@ import androidx.room.*
 import com.example.aulaguia.data.entity.Nota
 import kotlinx.coroutines.flow.Flow
 
-/** Las notas pertenecen a un salón, así que se filtran por el dueño de ese salón. */
 @Dao
 interface NotaDao {
-
     @Query("SELECT * FROM notas WHERE salonId = :salonId ORDER BY fecha DESC")
     fun obtenerPorSalon(salonId: Int): Flow<List<Nota>>
 

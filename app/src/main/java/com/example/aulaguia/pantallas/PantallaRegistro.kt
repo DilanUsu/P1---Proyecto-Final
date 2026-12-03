@@ -28,10 +28,6 @@ import com.example.aulaguia.ui.componentes.guardarFotoPerfil
 import com.example.aulaguia.ui.theme.CafePrimario
 import kotlinx.coroutines.launch
 
-// ═══════════════════════════════════════════
-//  Pantalla de Registro de Usuario
-// ═══════════════════════════════════════════
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PantallaRegistro(
@@ -49,7 +45,6 @@ fun PantallaRegistro(
 
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    // Selector de fotos moderno de Android; no necesita permisos de almacenamiento
     val imagePickerLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.PickVisualMedia()
     ) { uri ->
@@ -87,7 +82,6 @@ fun PantallaRegistro(
             )
             Spacer(modifier = Modifier.height(16.dp))
 
-            // ── Previsualizar Avatar/Foto ──
             AvatarUsuario(
                 fotoAvatarKey = avatarSeleccionado,
                 fotoUri = fotoUriSeleccionada,
@@ -96,7 +90,6 @@ fun PantallaRegistro(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // Botón Cargar de la galería
             OutlinedButton(
                 onClick = { imagePickerLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
                 shape = RoundedCornerShape(12.dp)
@@ -128,7 +121,6 @@ fun PantallaRegistro(
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            // ── Formulario ──
             OutlinedTextField(
                 value = nombre,
                 onValueChange = { nombre = it },

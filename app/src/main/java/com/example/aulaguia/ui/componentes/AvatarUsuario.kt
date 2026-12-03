@@ -3,6 +3,8 @@ package com.example.aulaguia.ui.componentes
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Matrix
+import android.media.ExifInterface
 import android.net.Uri
 import android.util.LruCache
 import androidx.compose.foundation.Image
@@ -57,10 +59,8 @@ val AVATARES_PREDEFINIDOS = listOf(
 
 private val PRESETS_POR_ID = AVATARES_PREDEFINIDOS.associateBy { it.id }
 
-// Caché en memoria de fotos ya decodificadas para no leer el disco otra vez
 private val bitmapCache = LruCache<String, ImageBitmap>(8)
 
-/** Lado máximo en píxeles de la foto de perfil guardada; de sobra para un avatar. */
 private const val LADO_FOTO = 512
 
 @Composable
@@ -72,7 +72,6 @@ fun AvatarUsuario(
     onClick: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
-    // La foto se decodifica en segundo plano; antes se hacía en el hilo principal y trababa la UI
     val bitmap by produceState(initialValue = fotoUri?.let { bitmapCache.get(it) }, fotoUri) {
         if (fotoUri.isNullOrBlank() || value != null) return@produceState
         value = withContext(Dispatchers.IO) { decodificar(context, fotoUri) }
@@ -109,7 +108,6 @@ fun AvatarUsuario(
     }
 }
 
-/** Fila de avatares prediseñados; se usa en Registro y en Editar Perfil. */
 @Composable
 fun SelectorAvatar(
     avatarSeleccionado: String,
@@ -147,16 +145,23 @@ fun SelectorAvatar(
     }
 }
 
-/**
- * Copia la imagen elegida a la memoria interna de la app, reducida a [LADO_FOTO] px.
- * El permiso del selector de fotos se pierde al cerrar la app, así que guardar
- * solo su Uri hacía que la foto desapareciera. Devuelve la Uri del archivo copiado.
- */
-suspend fun guardarFotoPerfil(context: Context, origen: Uri): String? = withContext(Dispatchers.IO) {
+suspend fun guardarFotoPerfil(context: Context, origen: Uri): String? =
+    guardarFoto(context, origen, CARPETA_FOTOS_PERFIL, "perfil", LADO_FOTO)
+
+const val CARPETA_FOTOS_PERFIL = "fotos"
+const val CARPETA_FOTOS_SALONES = "fotos_salones"
+
+internal suspend fun guardarFoto(
+    context: Context,
+    origen: Uri,
+    carpeta: String,
+    prefijo: String,
+    lado: Int
+): String? = withContext(Dispatchers.IO) {
     runCatching {
-        val bitmap = decodificarBitmap(context, origen) ?: return@runCatching null
-        val carpeta = File(context.filesDir, "fotos").apply { mkdirs() }
-        val archivo = File(carpeta, "perfil_${System.currentTimeMillis()}.jpg")
+        val bitmap = decodificarBitmap(context, origen, lado) ?: return@runCatching null
+        val dir = File(context.filesDir, carpeta).apply { mkdirs() }
+        val archivo = File(dir, "${prefijo}_${System.currentTimeMillis()}.jpg")
         archivo.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 88, it) }
         bitmap.recycle()
         Uri.fromFile(archivo).toString()
@@ -166,16 +171,30 @@ suspend fun guardarFotoPerfil(context: Context, origen: Uri): String? = withCont
 private fun decodificar(context: Context, uri: String): ImageBitmap? =
     runCatching { decodificarBitmap(context, uri.toUri())?.asImageBitmap() }.getOrNull()
 
-/** Lee primero solo las medidas y luego decodifica reducido para no gastar memoria. */
-private fun decodificarBitmap(context: Context, uri: Uri): Bitmap? {
+internal fun decodificarBitmap(context: Context, uri: Uri, lado: Int = LADO_FOTO): Bitmap? {
     val resolver = context.contentResolver
     val medidas = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, medidas) }
     if (medidas.outWidth <= 0 || medidas.outHeight <= 0) return null
 
     var escala = 1
-    while (maxOf(medidas.outWidth, medidas.outHeight) / (escala * 2) >= LADO_FOTO) escala *= 2
+    while (maxOf(medidas.outWidth, medidas.outHeight) / (escala * 2) >= lado) escala *= 2
 
     val opciones = BitmapFactory.Options().apply { inSampleSize = escala }
-    return resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opciones) }
+    val bitmap = resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opciones) } ?: return null
+
+    val grados = runCatching {
+        resolver.openInputStream(uri)?.use {
+            when (ExifInterface(it).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)) {
+                ExifInterface.ORIENTATION_ROTATE_90 -> 90f
+                ExifInterface.ORIENTATION_ROTATE_180 -> 180f
+                ExifInterface.ORIENTATION_ROTATE_270 -> 270f
+                else -> 0f
+            }
+        }
+    }.getOrNull() ?: 0f
+    if (grados == 0f) return bitmap
+    val girado = Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, Matrix().apply { postRotate(grados) }, true)
+    if (girado !== bitmap) bitmap.recycle()
+    return girado
 }

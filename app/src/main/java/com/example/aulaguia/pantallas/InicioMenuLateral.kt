@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.sp
 import com.example.aulaguia.data.entity.Grupo
 import com.example.aulaguia.data.entity.Usuario
 import com.example.aulaguia.ui.componentes.AvatarUsuario
+import com.example.aulaguia.ui.componentes.guia
 import com.example.aulaguia.data.entity.diasDeClase
 import com.example.aulaguia.data.entity.tieneSalon
 import com.example.aulaguia.ui.theme.*
@@ -42,11 +43,6 @@ import java.time.YearMonth
 import java.text.Normalizer
 import java.time.format.TextStyle
 import java.util.Locale
-
-
-// ═══════════════════════════════════════════
-//  Menú lateral de la pantalla de inicio
-// ═══════════════════════════════════════════
 
 @Composable
 internal fun MenuLateral(
@@ -60,6 +56,8 @@ internal fun MenuLateral(
     onIrASalones: () -> Unit,
     onAgregarGrupo: () -> Unit,
     onAgregarSalon: () -> Unit,
+    onAvisos: () -> Unit,
+    onCalendario: () -> Unit,
     onCerrarSesion: () -> Unit,
     onExportar: () -> Unit,
     onImportar: () -> Unit,
@@ -81,7 +79,6 @@ internal fun MenuLateral(
                 .verticalScroll(rememberScrollState())
                 .padding(20.dp)
         ) {
-            // Encabezado del Menú Lateral
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -110,7 +107,6 @@ internal fun MenuLateral(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Tarjeta Perfil dentro del menú
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -155,7 +151,6 @@ internal fun MenuLateral(
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            // ── RESUMEN DEL SEMESTRE ──
             Text(
                 text = "Resumen del semestre",
                 style = MaterialTheme.typography.titleMedium,
@@ -165,7 +160,7 @@ internal fun MenuLateral(
             Spacer(modifier = Modifier.height(10.dp))
 
             Card(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().guia("menu.resumen"),
                 shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(containerColor = CafePrimario)
             ) {
@@ -183,7 +178,6 @@ internal fun MenuLateral(
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            // ── ACCESOS RÁPIDOS ──
             Text(
                 text = "Accesos rápidos",
                 style = MaterialTheme.typography.titleMedium,
@@ -196,6 +190,7 @@ internal fun MenuLateral(
                 icono = Icons.Rounded.Groups,
                 titulo = "Mis Grupos",
                 subtitulo = "Ver todos los horarios",
+                modifier = Modifier.guia("menu.grupos"),
                 onClick = {
                     onCerrar()
                     onIrAGrupos()
@@ -235,9 +230,21 @@ internal fun MenuLateral(
                 }
             )
 
+            Spacer(modifier = Modifier.height(8.dp))
+
+            OpcionMenuLateral(
+                icono = Icons.Rounded.NotificationsActive,
+                titulo = "Avisos de clase",
+                subtitulo = "Te recuerda a qué salón ir",
+                modifier = Modifier.guia("menu.avisos"),
+                onClick = {
+                    onCerrar()
+                    onAvisos()
+                }
+            )
+
             Spacer(modifier = Modifier.height(20.dp))
 
-            // ── TUS DATOS ──
             Text(
                 text = "Tus datos",
                 style = MaterialTheme.typography.titleMedium,
@@ -247,9 +254,22 @@ internal fun MenuLateral(
             Spacer(modifier = Modifier.height(10.dp))
 
             OpcionMenuLateral(
+                icono = Icons.Rounded.EventRepeat,
+                titulo = "Agregar al calendario",
+                subtitulo = "Tus clases en Google Calendar",
+                modifier = Modifier.guia("menu.calendario"),
+                onClick = {
+                    onCerrar()
+                    onCalendario()
+                }
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+
+            OpcionMenuLateral(
                 icono = Icons.Rounded.FileUpload,
                 titulo = "Exportar respaldo",
                 subtitulo = "Guarda tus datos en un archivo",
+                modifier = Modifier.guia("menu.respaldo"),
                 onClick = {
                     onCerrar()
                     onExportar()
@@ -281,7 +301,6 @@ internal fun MenuLateral(
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            // Tip Informativo
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(14.dp),
@@ -307,7 +326,6 @@ internal fun MenuLateral(
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            // Botón Cerrar Sesión
             OutlinedButton(
                 onClick = {
                     onCerrar()
@@ -350,11 +368,12 @@ private fun OpcionMenuLateral(
     titulo: String,
     subtitulo: String,
     onClick: () -> Unit,
-    peligro: Boolean = false
+    peligro: Boolean = false,
+    modifier: Modifier = Modifier
 ) {
     val colorIcono = if (peligro) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
     Card(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(12.dp),

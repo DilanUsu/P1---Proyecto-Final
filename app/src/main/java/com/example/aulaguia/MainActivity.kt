@@ -1,6 +1,11 @@
 package com.example.aulaguia
 
+import android.Manifest
+import android.content.Intent
+import android.os.Build
 import android.os.Bundle
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -10,10 +15,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -22,54 +30,95 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import com.example.aulaguia.avisos.Ajustes
+import com.example.aulaguia.avisos.Recordatorios
 import com.example.aulaguia.data.entity.Grupo
 import com.example.aulaguia.data.entity.Salon
 import com.example.aulaguia.navegacion.Ruta
 import com.example.aulaguia.pantallas.*
 import com.example.aulaguia.ui.componentes.AvisoResultado
+import com.example.aulaguia.ui.componentes.EstadoGuia
+import com.example.aulaguia.ui.componentes.LocalGuia
 import com.example.aulaguia.ui.theme.AulatecaTheme
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 
-/**
- * Aulateca – App para maestros
- *
- * Administra clases, grupos y salones.
- */
 class MainActivity : ComponentActivity() {
     private val vm: AulaViewModel by viewModels()
 
+    private val salonDesdeAviso = MutableStateFlow<Int?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
-        // La pantalla de bienvenida se queda visible solo mientras se lee la sesión guardada
         installSplashScreen().setKeepOnScreenCondition { vm.sesion.value == Sesion.Cargando }
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        Recordatorios.crearCanal(this)
+        if (savedInstanceState == null) leerAviso(intent)
         setContent {
             AulatecaTheme {
-                AppNavegacion(vm)
+                AppNavegacion(vm, salonDesdeAviso, onSalonAbierto = { salonDesdeAviso.value = null })
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        leerAviso(intent)
+    }
+
+    private fun leerAviso(intent: Intent?) {
+        val id = intent?.getIntExtra(Recordatorios.EXTRA_SALON, 0) ?: 0
+        if (id != 0) salonDesdeAviso.value = id
     }
 }
 
 @Composable
-fun AppNavegacion(vm: AulaViewModel = viewModel()) {
+fun AppNavegacion(
+    vm: AulaViewModel = viewModel(),
+    salonDesdeAviso: StateFlow<Int?> = MutableStateFlow(null),
+    onSalonAbierto: () -> Unit = {}
+) {
     val sesion by vm.sesion.collectAsStateWithLifecycle()
+    val context = LocalContext.current
 
-    // Mientras se lee la sesión guardada solo se pinta el fondo; así no parpadea el login
+    val permisoNotificaciones = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+    val haySesion = sesion is Sesion.Activa
+    LaunchedEffect(haySesion) {
+        if (haySesion && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            Ajustes.avisosActivos(context) && !Recordatorios.puedeNotificar(context) &&
+            !Ajustes.permisoYaPedido(context)
+        ) {
+            Ajustes.marcarPermisoPedido(context)
+            permisoNotificaciones.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+
     if (sesion == Sesion.Cargando) {
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
         return
     }
 
     val navController = rememberNavController()
-    // El destino inicial se decide una sola vez; después la navegación es explícita
     val destinoInicial: Ruta = remember { if (sesion is Sesion.Activa) Ruta.Inicio else Ruta.Login }
     val usuarioActivo = (sesion as? Sesion.Activa)?.usuario
 
     val aviso by vm.aviso.collectAsStateWithLifecycle()
 
-    Box(Modifier.fillMaxSize()) {
-    NavHost(navController = navController, startDestination = destinoInicial) {
+    val esDemo = usuarioActivo?.email.equals(AulaViewModel.EMAIL_DEMO, ignoreCase = true)
+    val estadoGuia = remember { EstadoGuia() }
 
+    val salonPendiente by salonDesdeAviso.collectAsStateWithLifecycle()
+    LaunchedEffect(salonPendiente, haySesion) {
+        val id = salonPendiente
+        if (id != null && haySesion) {
+            navController.navigate(Ruta.DetalleSalon(id)) { launchSingleTop = true }
+            onSalonAbierto()
+        }
+    }
+
+    Box(Modifier.fillMaxSize()) {
+    CompositionLocalProvider(LocalGuia provides if (esDemo) estadoGuia else null) {
+    NavHost(navController = navController, startDestination = destinoInicial) {
         composable<Ruta.Login> {
             val error by vm.errorLogin.collectAsStateWithLifecycle()
             val procesando by vm.procesando.collectAsStateWithLifecycle()
@@ -123,7 +172,9 @@ fun AppNavegacion(vm: AulaViewModel = viewModel()) {
                 onVerDetalleSalon = { salonId -> navController.navigate(Ruta.DetalleSalon(salonId)) },
                 onExportar = vm::exportar,
                 onImportar = vm::importar,
-                onVaciarTodo = vm::vaciarTodo
+                onVaciarTodo = vm::vaciarTodo,
+                onAgregarCalendario = vm::agregarAlCalendario,
+                onQuitarCalendario = vm::quitarDelCalendario
             )
         }
 
@@ -161,7 +212,10 @@ fun AppNavegacion(vm: AulaViewModel = viewModel()) {
                 onVolver = { navController.popBackStack() },
                 onAgregarSalon = { navController.navigate(Ruta.AgregarSalon) },
                 onVerDetalle = { salonId -> navController.navigate(Ruta.DetalleSalon(salonId)) },
-                onEliminarSalon = vm::eliminarSalon
+                onEliminarSalon = vm::eliminarSalon,
+                onQrLeido = { texto ->
+                    vm.abrirSalonDesdeQr(texto) { id -> navController.navigate(Ruta.DetalleSalon(id)) }
+                }
             )
         }
 
@@ -211,7 +265,6 @@ fun AppNavegacion(vm: AulaViewModel = viewModel()) {
 
         composable<Ruta.DetalleSalon> { entrada ->
             val salonId = entrada.toRoute<Ruta.DetalleSalon>().salonId
-            // remember evita crear una consulta nueva en cada recomposición
             val salonFlow = remember(salonId) { vm.observarSalon(salonId) }
             val notasFlow = remember(salonId) { vm.notasDeSalon(salonId) }
             val estado by salonFlow.collectAsStateWithLifecycle(initialValue = null)
@@ -228,8 +281,8 @@ fun AppNavegacion(vm: AulaViewModel = viewModel()) {
             )
         }
     }
+    }
 
-    // Palomita o tache animada después de borrar, exportar o importar
     AvisoResultado(aviso = aviso, onTerminar = vm::cerrarAviso)
     }
 }

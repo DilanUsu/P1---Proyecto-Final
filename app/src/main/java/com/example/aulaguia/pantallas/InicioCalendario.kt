@@ -40,12 +40,7 @@ import java.text.Normalizer
 import java.time.format.TextStyle
 import java.util.Locale
 
-
 private val DIAS_SEMANA = listOf("L", "M", "M", "J", "V", "S", "D")
-
-// ═══════════════════════════════════════════
-//  COMPONENTE: Calendario Interactivo
-// ═══════════════════════════════════════════
 
 @Composable
 internal fun CalendarioInteractivo(
@@ -57,15 +52,13 @@ internal fun CalendarioInteractivo(
 
     val diasDelMes = remember(mesActual) {
         val primerDiaMes = mesActual.atDay(1)
-        val primerDiaSemana = primerDiaMes.dayOfWeek.value // 1 = Lunes, 7 = Domingo
+        val primerDiaSemana = primerDiaMes.dayOfWeek.value
         val totalDias = mesActual.lengthOfMonth()
 
         val lista = mutableListOf<LocalDate?>()
-        // Rellenar espacios vacíos al inicio de la semana
         repeat(primerDiaSemana - 1) {
             lista.add(null)
         }
-        // Rellenar los días del mes
         for (dia in 1..totalDias) {
             lista.add(mesActual.atDay(dia))
         }
@@ -79,7 +72,6 @@ internal fun CalendarioInteractivo(
     }
 
     Column {
-        // Encabezado con navegación de mes
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -112,7 +104,6 @@ internal fun CalendarioInteractivo(
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        // Encabezados de días de la semana (Lun, Mar, Mié, Jue, Vie, Sáb, Dom)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceAround
@@ -133,7 +124,6 @@ internal fun CalendarioInteractivo(
 
         val hoy = remember { LocalDate.now() }
 
-        // Rejilla de días del mes
         val filas = remember(diasDelMes) { diasDelMes.chunked(7) }
         filas.forEach { fila ->
             Row(

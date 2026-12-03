@@ -1,5 +1,6 @@
 package com.example.aulaguia.pantallas
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -12,25 +13,29 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.aulaguia.data.entity.Nota
 import com.example.aulaguia.data.entity.Salon
+import com.example.aulaguia.ui.componentes.FotoSalon
+import com.example.aulaguia.ui.componentes.RecorridoGuia
+import com.example.aulaguia.ui.componentes.guia
+import com.example.aulaguia.ui.componentes.compartirQrSalon
+import com.example.aulaguia.ui.componentes.imagenQrSalon
 import com.example.aulaguia.ui.theme.CafeAcento
 import com.example.aulaguia.ui.theme.CafePrimario
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import kotlinx.coroutines.launch
 
-// Se crea una vez; antes se creaba un SimpleDateFormat por cada nota
 private val FORMATO_FECHA: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")
-
-// ═══════════════════════════════════════════
-//  Detalle de un Salón
-//  Info completa + notas de maestros
-// ═══════════════════════════════════════════
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -45,7 +50,9 @@ fun PantallaDetalleSalon(
 ) {
     var textoNota by remember { mutableStateOf("") }
     var notaAEliminar by remember { mutableStateOf<Nota?>(null) }
+    var mostrarQr by remember { mutableStateOf(false) }
 
+    Box(Modifier.fillMaxSize()) {
     Scaffold(
         topBar = {
             TopAppBar(
@@ -57,7 +64,10 @@ fun PantallaDetalleSalon(
                 },
                 actions = {
                     if (salon != null) {
-                        IconButton(onClick = onEditar) {
+                        IconButton(onClick = { mostrarQr = true }, modifier = Modifier.guia("detalle.qr")) {
+                            Icon(Icons.Rounded.QrCode2, "Código QR del salón")
+                        }
+                        IconButton(onClick = onEditar, modifier = Modifier.guia("detalle.editar")) {
                             Icon(Icons.Rounded.Edit, "Editar salón")
                         }
                     }
@@ -69,7 +79,6 @@ fun PantallaDetalleSalon(
         }
     ) { padding ->
         if (salon == null) {
-            // Mientras carga no se muestra nada; si ya no existe, se avisa y se puede regresar
             Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
                 if (!cargando) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -96,13 +105,21 @@ fun PantallaDetalleSalon(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // ── Info del salón ──
             item {
                 Card(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().guia("detalle.info"),
                     shape = RoundedCornerShape(20.dp),
                     colors = CardDefaults.cardColors(containerColor = CafePrimario)
                 ) {
+                    salon.fotoUri?.let { foto ->
+                        FotoSalon(
+                            foto,
+                            Modifier
+                                .fillMaxWidth()
+                                .height(200.dp)
+                                .clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
+                        )
+                    }
                     Column(modifier = Modifier.padding(20.dp)) {
                         Text(
                             salon.nombre,
@@ -138,7 +155,6 @@ fun PantallaDetalleSalon(
                 }
             }
 
-            // ── Sección de notas ──
             item {
                 Spacer(Modifier.height(8.dp))
                 Text(
@@ -154,9 +170,9 @@ fun PantallaDetalleSalon(
                 )
             }
 
-            // ── Campo para nueva nota ──
             item {
                 Card(
+                    modifier = Modifier.guia("detalle.nota"),
                     shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.surfaceVariant
@@ -195,7 +211,6 @@ fun PantallaDetalleSalon(
                 }
             }
 
-            // ── Lista de notas existentes ──
             if (notas.isEmpty()) {
                 item {
                     Box(
@@ -222,6 +237,12 @@ fun PantallaDetalleSalon(
 
             item { Spacer(Modifier.height(24.dp)) }
         }
+    }
+        RecorridoGuia("detalle", PasosGuia.DETALLE, activa = salon != null)
+    }
+
+    if (mostrarQr && salon != null) {
+        DialogoQrSalon(salon = salon, onCerrar = { mostrarQr = false })
     }
 
     notaAEliminar?.let { nota ->
@@ -321,4 +342,46 @@ private fun TarjetaNota(nota: Nota, onEliminar: () -> Unit) {
             }
         }
     }
+}
+
+@Composable
+private fun DialogoQrSalon(salon: Salon, onCerrar: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val imagen by produceState<android.graphics.Bitmap?>(null, salon) { value = imagenQrSalon(salon) }
+
+    AlertDialog(
+        onDismissRequest = onCerrar,
+        title = { Text("Código QR del salón") },
+        text = {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(900f / 1120f)
+                        .clip(RoundedCornerShape(12.dp)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    val qr = imagen
+                    if (qr == null) CircularProgressIndicator()
+                    else Image(qr.asImageBitmap(), "QR de ${salon.nombre}", Modifier.fillMaxSize())
+                }
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    "Imprímelo y pégalo en la puerta. Otro maestro lo escanea desde Salones y el salón se agrega a su app, sin internet.",
+                    style = MaterialTheme.typography.bodySmall,
+                    textAlign = TextAlign.Center,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { scope.launch { compartirQrSalon(context, salon) } }) {
+                Icon(Icons.Rounded.Share, null, Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text("Compartir / imprimir")
+            }
+        },
+        dismissButton = { TextButton(onClick = onCerrar) { Text("Cerrar") } }
+    )
 }

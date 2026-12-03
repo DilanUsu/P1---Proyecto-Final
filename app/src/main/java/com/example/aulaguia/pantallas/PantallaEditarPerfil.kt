@@ -27,10 +27,6 @@ import com.example.aulaguia.ui.componentes.guardarFotoPerfil
 import com.example.aulaguia.ui.theme.CafePrimario
 import kotlinx.coroutines.launch
 
-// ═══════════════════════════════════════════
-//  Pantalla para Editar Perfil y Foto
-// ═══════════════════════════════════════════
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PantallaEditarPerfil(
@@ -47,7 +43,6 @@ fun PantallaEditarPerfil(
 
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    // Selector de fotos moderno de Android; no necesita permisos de almacenamiento
     val imagePickerLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.PickVisualMedia()
     ) { uri ->
@@ -77,7 +72,6 @@ fun PantallaEditarPerfil(
                 .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // ── Previsualización Avatar ──
             AvatarUsuario(
                 fotoAvatarKey = avatarSeleccionado,
                 fotoUri = fotoUriSeleccionada,
@@ -86,7 +80,6 @@ fun PantallaEditarPerfil(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Botón Editar / Cambiar Foto de Galería
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(
                     onClick = { imagePickerLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
@@ -129,7 +122,6 @@ fun PantallaEditarPerfil(
 
             Spacer(modifier = Modifier.height(28.dp))
 
-            // ── Editar Datos ──
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),
@@ -183,7 +175,6 @@ fun PantallaEditarPerfil(
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            // Botón Guardar Cambios
             Button(
                 onClick = {
                     onGuardarPerfil(nombre.trim(), email.trim(), avatarSeleccionado, fotoUriSeleccionada)
@@ -202,7 +193,6 @@ fun PantallaEditarPerfil(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Botón Cerrar Sesión
             OutlinedButton(
                 onClick = onCerrarSesion,
                 modifier = Modifier

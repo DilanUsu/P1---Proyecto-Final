@@ -22,13 +22,11 @@ import com.example.aulaguia.data.entity.Grupo
 import com.example.aulaguia.data.entity.Salon
 import com.example.aulaguia.data.entity.diasDeClase
 import com.example.aulaguia.data.entity.etiqueta
+import com.example.aulaguia.ui.componentes.RecorridoGuia
+import com.example.aulaguia.ui.componentes.guia
 import com.example.aulaguia.ui.theme.CafePrimario
 import com.example.aulaguia.util.Horario
 import java.time.DayOfWeek
-
-// ═══════════════════════════════════════════
-//  Formulario para agregar/editar un Grupo
-// ═══════════════════════════════════════════
 
 private enum class CampoHora { INICIO, FIN }
 
@@ -41,7 +39,6 @@ fun PantallaAgregarGrupo(
     onVolver: () -> Unit
 ) {
     val esEdicion = grupoExistente != null
-    // Si el grupo es de la versión anterior, la hora se intenta leer del texto
     val horasViejas = remember(grupoExistente) {
         grupoExistente?.takeIf { it.horaInicio < 0 }?.let { Horario.horasDesdeTexto(it.horario) }
     }
@@ -68,6 +65,7 @@ fun PantallaAgregarGrupo(
     val formularioValido = nombre.isNotBlank() && materia.isNotBlank() && semestre.isNotBlank() &&
         dias != 0 && horasValidas
 
+    Box(Modifier.fillMaxSize()) {
     Scaffold(
         topBar = {
             TopAppBar(
@@ -116,7 +114,6 @@ fun PantallaAgregarGrupo(
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next)
             )
 
-            // Selector de salón
             ExposedDropdownMenuBox(
                 expanded = menuExpanded,
                 onExpandedChange = { menuExpanded = it }
@@ -130,7 +127,8 @@ fun PantallaAgregarGrupo(
                     trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = menuExpanded) },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .menuAnchor(MenuAnchorType.PrimaryNotEditable),
+                        .guia("nuevo.salon")
+                        .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
                     shape = RoundedCornerShape(12.dp)
                 )
                 ExposedDropdownMenu(
@@ -163,8 +161,7 @@ fun PantallaAgregarGrupo(
                 }
             }
 
-            // ── Días de clase ──
-            Column {
+            Column(Modifier.guia("nuevo.dias")) {
                 Text(
                     "Días de clase",
                     style = MaterialTheme.typography.titleSmall,
@@ -190,8 +187,10 @@ fun PantallaAgregarGrupo(
                 }
             }
 
-            // ── Horas ──
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(
+                modifier = Modifier.guia("nuevo.horas"),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
                 CampoDeHora(
                     etiqueta = "Inicio",
                     minutos = horaInicio,
@@ -268,6 +267,8 @@ fun PantallaAgregarGrupo(
                 Text(if (esEdicion) "Guardar cambios" else "Agregar grupo")
             }
         }
+    }
+        RecorridoGuia("nuevo_grupo", PasosGuia.NUEVO_GRUPO, activa = !esEdicion)
     }
 
     editandoHora?.let { campo ->

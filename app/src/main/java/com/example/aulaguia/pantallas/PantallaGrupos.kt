@@ -2,7 +2,7 @@ package com.example.aulaguia.pantallas
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -16,13 +16,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.aulaguia.data.entity.Grupo
+import com.example.aulaguia.ui.componentes.RecorridoGuia
+import com.example.aulaguia.ui.componentes.guia
 import com.example.aulaguia.ui.theme.CafeAcento
 import com.example.aulaguia.ui.theme.CafePrimario
-
-// ═══════════════════════════════════════════
-//  Pantalla de Grupos / Clases
-//  Muestra todos los grupos del maestro
-// ═══════════════════════════════════════════
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -46,6 +43,7 @@ fun PantallaGrupos(
         }
     }
 
+    Box(Modifier.fillMaxSize()) {
     Scaffold(
         topBar = {
             TopAppBar(
@@ -62,6 +60,7 @@ fun PantallaGrupos(
         },
         floatingActionButton = {
             FloatingActionButton(
+                modifier = Modifier.guia("grupos.agregar"),
                 onClick = onAgregarGrupo,
                 containerColor = CafePrimario,
                 contentColor = Color.White
@@ -71,7 +70,6 @@ fun PantallaGrupos(
         }
     ) { padding ->
         if (grupos.isEmpty()) {
-            // Estado vacío
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -105,25 +103,29 @@ fun PantallaGrupos(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 item {
-                    CampoBusqueda(busqueda, { busqueda = it }, "Buscar grupo, materia o salón")
+                    CampoBusqueda(
+                        busqueda, { busqueda = it }, "Buscar grupo, materia o salón",
+                        Modifier.guia("grupos.buscar")
+                    )
                 }
                 if (filtrados.isEmpty()) {
                     item { SinResultados(busqueda) }
                 }
-                items(filtrados, key = { it.id }) { grupo ->
+                itemsIndexed(filtrados, key = { _, grupo -> grupo.id }) { indice, grupo ->
                     TarjetaGrupo(
                         grupo = grupo,
                         onEditar = { onEditarGrupo(grupo.id) },
-                        onEliminar = { grupoAEliminar = grupo }
+                        onEliminar = { grupoAEliminar = grupo },
+                        modifier = if (indice == 0) Modifier.guia("grupos.tarjeta") else Modifier
                     )
                 }
-                // Espacio extra al final para el FAB
                 item { Spacer(modifier = Modifier.height(80.dp)) }
             }
         }
     }
+        RecorridoGuia("grupos", PasosGuia.GRUPOS, activa = grupos.isNotEmpty())
+    }
 
-    // Diálogo de confirmación para eliminar
     grupoAEliminar?.let { grupo ->
         AlertDialog(
             onDismissRequest = { grupoAEliminar = null },
@@ -151,10 +153,11 @@ fun PantallaGrupos(
 private fun TarjetaGrupo(
     grupo: Grupo,
     onEditar: () -> Unit,
-    onEliminar: () -> Unit
+    onEliminar: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant
@@ -166,14 +169,12 @@ private fun TarjetaGrupo(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Nombre del grupo
                 Text(
                     text = grupo.nombre,
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary
                 )
-                // Semestre
                 Surface(
                     shape = RoundedCornerShape(8.dp),
                     color = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)
@@ -197,7 +198,6 @@ private fun TarjetaGrupo(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // Info en fila
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
                     Icons.Rounded.MeetingRoom,
@@ -246,7 +246,6 @@ private fun TarjetaGrupo(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // Botones de acción
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.End
@@ -271,7 +270,12 @@ private fun TarjetaGrupo(
 }
 
 @Composable
-internal fun CampoBusqueda(valor: String, onCambio: (String) -> Unit, pista: String) {
+internal fun CampoBusqueda(
+    valor: String,
+    onCambio: (String) -> Unit,
+    pista: String,
+    modifier: Modifier = Modifier
+) {
     OutlinedTextField(
         value = valor,
         onValueChange = onCambio,
@@ -284,7 +288,7 @@ internal fun CampoBusqueda(valor: String, onCambio: (String) -> Unit, pista: Str
         },
         singleLine = true,
         shape = RoundedCornerShape(12.dp),
-        modifier = Modifier.fillMaxWidth()
+        modifier = modifier.fillMaxWidth()
     )
 }
 

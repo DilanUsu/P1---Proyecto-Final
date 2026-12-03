@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_nombre">Próxima clase</string>
+    <string name="widget_descripcion">Tu clase en curso o la siguiente, con el salón al que hay que ir</string>
+</resources>

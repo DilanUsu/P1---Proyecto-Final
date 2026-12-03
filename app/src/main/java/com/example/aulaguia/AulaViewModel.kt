@@ -5,6 +5,8 @@ import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.room.withTransaction
+import com.example.aulaguia.avisos.Recordatorios
+import com.example.aulaguia.calendario.CalendarioTelefono
 import com.example.aulaguia.data.AppDatabase
 import com.example.aulaguia.data.GrupoRespaldo
 import com.example.aulaguia.data.NotaRespaldo
@@ -17,9 +19,17 @@ import com.example.aulaguia.data.entity.Salon
 import com.example.aulaguia.data.entity.Usuario
 import com.example.aulaguia.data.entity.etiqueta
 import com.example.aulaguia.ui.componentes.Aviso
+import com.example.aulaguia.ui.componentes.CARPETA_FOTOS_PERFIL
+import com.example.aulaguia.ui.componentes.CARPETA_FOTOS_SALONES
+import com.example.aulaguia.ui.componentes.GuiaDemo
+import com.example.aulaguia.util.CodigoQr
 import com.example.aulaguia.util.Horario
+import com.example.aulaguia.util.ReglasCalendario
+import com.example.aulaguia.widget.WidgetProximaClase
 import java.io.File
+import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -29,6 +39,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -37,20 +48,14 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** Estado de la sesión. [Cargando] evita mostrar el login un instante antes de entrar. */
 sealed interface Sesion {
     data object Cargando : Sesion
     data object SinSesion : Sesion
     data class Activa(val usuario: Usuario) : Sesion
 }
 
-/**
- * Concentra el acceso a la base de datos. Los Flow se crean una sola vez y se
- * comparten entre pantallas, en lugar de recrearse en cada recomposición.
- */
 @OptIn(ExperimentalCoroutinesApi::class)
 class AulaViewModel(app: Application) : AndroidViewModel(app) {
-
     private val db = AppDatabase.obtenerDatabase(app)
     private val usuarios = db.usuarioDao()
     private val salonesDao = db.salonDao()
@@ -64,7 +69,6 @@ class AulaViewModel(app: Application) : AndroidViewModel(app) {
         .map { u -> if (u != null) Sesion.Activa(u) else Sesion.SinSesion }
         .stateIn(viewModelScope, SharingStarted.Eagerly, Sesion.Cargando)
 
-    /** Id de la cuenta con sesión abierta; los datos que se muestran son solo de ella. */
     private val usuarioId: StateFlow<Int?> = sesion
         .map { (it as? Sesion.Activa)?.usuario?.id }
         .distinctUntilChanged()
@@ -79,7 +83,6 @@ class AulaViewModel(app: Application) : AndroidViewModel(app) {
     val totalSalones = deLaCuenta(0) { salonesDao.contarSalones(it) }
     val totalNotas = deLaCuenta(0) { notasDao.contarNotas(it) }
 
-    /** Aviso animado de éxito o error que se muestra encima de cualquier pantalla. */
     private val _aviso = MutableStateFlow<Aviso?>(null)
     val aviso = _aviso.asStateFlow()
 
@@ -100,8 +103,16 @@ class AulaViewModel(app: Application) : AndroidViewModel(app) {
     val procesando = _procesando.asStateFlow()
 
     init {
-        // Al abrir la app se borran las fotos de perfil que ya nadie usa
         viewModelScope.launch { limpiarFotosSinUso() }
+
+        viewModelScope.launch {
+            usuarioId
+                .flatMapLatest { id -> if (id == null) flowOf(emptyList()) else gruposDao.obtenerTodos(id) }
+                .collectLatest {
+                    Recordatorios.programar(app)
+                    WidgetProximaClase.actualizar(app)
+                }
+        }
     }
 
     fun limpiarErrores() {
@@ -109,8 +120,6 @@ class AulaViewModel(app: Application) : AndroidViewModel(app) {
         _errorRegistro.value = null
         _errorPerfil.value = null
     }
-
-    // ── Sesión ──
 
     fun login(email: String, contrasena: String, onExito: () -> Unit) = tarea {
         val usuario = usuarios.obtenerPorEmail(email.trim())
@@ -121,7 +130,6 @@ class AulaViewModel(app: Application) : AndroidViewModel(app) {
             _errorLogin.value = "Usuario o contraseña incorrectos"
             return@tarea
         }
-        // Si la contraseña venía de la versión anterior sin cifrar, se cifra ahora
         if (!Seguridad.estaCifrada(usuario.contrasena)) {
             val cifrada = withContext(Dispatchers.Default) { Seguridad.cifrar(contrasena) }
             usuarios.actualizar(usuario.copy(contrasena = cifrada))
@@ -166,7 +174,6 @@ class AulaViewModel(app: Application) : AndroidViewModel(app) {
     fun guardarPerfil(nombre: String, email: String, avatarKey: String, fotoUri: String?, onExito: () -> Unit) =
         lanzar {
             val u = (sesion.value as? Sesion.Activa)?.usuario ?: return@lanzar
-            // Evita que dos cuentas terminen con el mismo correo
             if (usuarios.contarConEmail(email, excluirId = u.id) > 0) {
                 _errorPerfil.value = "Ese correo ya lo usa otra cuenta"
                 return@lanzar
@@ -176,8 +183,6 @@ class AulaViewModel(app: Application) : AndroidViewModel(app) {
             limpiarFotosSinUso()
             onExito()
         }
-
-    // ── Grupos ──
 
     suspend fun obtenerGrupo(id: Int): Grupo? = usuarioId.value?.let { gruposDao.obtenerPorId(id, it) }
 
@@ -192,9 +197,6 @@ class AulaViewModel(app: Application) : AndroidViewModel(app) {
         gruposDao.eliminar(grupo)
     }
 
-    // ── Salones y notas ──
-
-    /** null mientras carga; después [Cargado] con el salón, o con null si ya no existe. */
     fun observarSalon(id: Int): Flow<Cargado<Salon?>> =
         salonesDao.observarPorId(id, usuarioId.value ?: -1).map { Cargado(it) }
 
@@ -213,9 +215,22 @@ class AulaViewModel(app: Application) : AndroidViewModel(app) {
         salonesDao.eliminar(salon)
     }
 
+    fun abrirSalonDesdeQr(texto: String, onAbrir: (Int) -> Unit) = lanzar {
+        val uid = usuarioId.value ?: return@lanzar
+        val datos = CodigoQr.leer(texto)
+        if (datos == null) {
+            _aviso.value = Aviso(exito = false, mensaje = "Ese código no es de un salón de Aulateca")
+            return@lanzar
+        }
+        val existente = salonesDao.buscarPorNombre(uid, datos.nombre, datos.edificio)
+        val id = existente?.id ?: salonesDao.insertar(datos.aSalon(uid)).toInt().also {
+            _aviso.value = Aviso(exito = true, mensaje = "Salón agregado")
+        }
+        onAbrir(id)
+    }
+
     fun agregarNota(salonId: Int, texto: String) = lanzar {
         val uid = usuarioId.value ?: return@lanzar
-        // Solo se puede escribir en salones de la propia cuenta
         if (salonesDao.obtenerPorId(salonId, uid) != null) {
             notasDao.insertar(Nota(salonId = salonId, contenido = texto))
         }
@@ -225,9 +240,6 @@ class AulaViewModel(app: Application) : AndroidViewModel(app) {
         notasDao.eliminar(nota)
     }
 
-    // ── Vaciar, exportar e importar ──
-
-    /** Borra todos los salones, grupos y notas de la cuenta, por ejemplo al terminar el semestre. */
     fun vaciarTodo() = conAviso("Todo se borró correctamente", "No se pudo vaciar la información") {
         val uid = usuarioId.value ?: error("Sin sesión")
         db.withTransaction {
@@ -237,7 +249,6 @@ class AulaViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** Escribe el respaldo en el archivo que el usuario eligió fuera de la app. */
     fun exportar(destino: Uri) = conAviso("Respaldo guardado", "No se pudo guardar el respaldo") {
         val uid = usuarioId.value ?: error("Sin sesión")
         val respaldo = Respaldo(
@@ -261,10 +272,6 @@ class AulaViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /**
-     * Carga un respaldo y reemplaza los datos actuales de la cuenta.
-     * Todo pasa en una transacción: si el archivo tiene un error, no se borra nada.
-     */
     fun importar(origen: Uri) = conAviso("Respaldo cargado", "El archivo no es un respaldo válido de Aulateca") {
         val uid = usuarioId.value ?: error("Sin sesión")
         val texto = withContext(Dispatchers.IO) {
@@ -280,7 +287,6 @@ class AulaViewModel(app: Application) : AndroidViewModel(app) {
             gruposDao.borrarDeUsuario(uid)
             salonesDao.borrarDeUsuario(uid)
 
-            // Los salones reciben ids nuevos; se guarda la equivalencia para grupos y notas
             val nuevosIds = respaldo.salones.associate { s ->
                 s.id to salonesDao.insertar(
                     Salon(
@@ -304,7 +310,36 @@ class AulaViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** Ejecuta una operación y muestra la palomita si sale bien o la tache si falla. */
+    fun agregarAlCalendario(calendarioId: Long?, hasta: LocalDate) {
+        viewModelScope.launch {
+            _aviso.value = try {
+                val uid = usuarioId.value ?: error("Sin sesión")
+                val app = getApplication<Application>()
+                val salones = salonesDao.listaDeUsuario(uid).associateBy { it.id }
+                val hoy = LocalDate.now()
+                val zona = ZoneId.systemDefault()
+                val clases = gruposDao.listaDeUsuario(uid).mapNotNull {
+                    ReglasCalendario.clase(it, salones[it.salonId], hoy, hasta, zona)
+                }
+                if (clases.isEmpty()) {
+                    Aviso(exito = false, mensaje = "No hay grupos con días y horario para agregar")
+                } else {
+                    val id = calendarioId ?: CalendarioTelefono.calendarioLocal(app)
+                    val n = CalendarioTelefono.exportar(app, id, clases)
+                    Aviso(exito = true, mensaje = if (n == 1) "1 grupo agregado al calendario" else "$n grupos agregados al calendario")
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Aviso(exito = false, mensaje = "No se pudo agregar al calendario")
+            }
+        }
+    }
+
+    fun quitarDelCalendario() = conAviso("Clases quitadas del calendario", "No se pudieron quitar las clases") {
+        CalendarioTelefono.quitar(getApplication())
+    }
+
     private fun conAviso(exito: String, fallo: String, bloque: suspend () -> Unit) {
         viewModelScope.launch {
             _aviso.value = try {
@@ -318,20 +353,20 @@ class AulaViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    // ── Demo ──
-
     fun cargarDemo(onExito: () -> Unit) = tarea {
         cargarDatosDemo()
+        GuiaDemo.reiniciar(getApplication())
         _errorLogin.value = null
         onExito()
     }
 
-    /** Borra de la memoria interna las fotos que ningún usuario tiene asignadas. */
     private suspend fun limpiarFotosSinUso() {
-        val enUso = usuarios.fotosEnUso().toSet()
+        val enUso = (usuarios.fotosEnUso() + salonesDao.fotosEnUso()).toSet()
         withContext(Dispatchers.IO) {
-            File(getApplication<Application>().filesDir, "fotos").listFiles()?.forEach { archivo ->
-                if (android.net.Uri.fromFile(archivo).toString() !in enUso) archivo.delete()
+            listOf(CARPETA_FOTOS_PERFIL, CARPETA_FOTOS_SALONES).forEach { carpeta ->
+                File(getApplication<Application>().filesDir, carpeta).listFiles()?.forEach { archivo ->
+                    if (Uri.fromFile(archivo).toString() !in enUso) archivo.delete()
+                }
             }
         }
     }
@@ -340,7 +375,6 @@ class AulaViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { bloque() }
     }
 
-    /** Ejecuta una operación evitando dobles toques mientras se procesa. */
     private fun tarea(bloque: suspend () -> Unit) {
         if (_procesando.value) return
         _procesando.value = true
@@ -353,7 +387,6 @@ class AulaViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** Carga un usuario y datos ficticios de demostración en una sola transacción. */
     private suspend fun cargarDatosDemo() {
         val cifrada = withContext(Dispatchers.Default) { Seguridad.cifrar("123456") }
         db.withTransaction {
@@ -368,7 +401,6 @@ class AulaViewModel(app: Application) : AndroidViewModel(app) {
             ).toInt()
             usuarios.iniciarSesion(userId)
 
-            // Los datos de ejemplo pertenecen solo a la cuenta demo
             if (salonesDao.contarDeUsuario(userId) > 0) return@withTransaction
 
             val s1 = salonesDao.insertar(
@@ -442,15 +474,14 @@ class AulaViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    private companion object {
-        const val EMAIL_DEMO = "profesor@aulaguia.com"
-        const val LUN = 1
-        const val MAR = 2
-        const val MIE = 4
-        const val JUE = 8
-        const val VIE = 16
+    companion object {
+        const val EMAIL_DEMO = "profesor@aulateca.com"
+        private const val LUN = 1
+        private const val MAR = 2
+        private const val MIE = 4
+        private const val JUE = 8
+        private const val VIE = 16
     }
 }
 
-/** Envoltura para distinguir "todavía cargando" (null) de "cargado pero vacío". */
 data class Cargado<T>(val valor: T)

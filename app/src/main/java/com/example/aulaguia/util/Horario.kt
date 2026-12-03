@@ -4,11 +4,6 @@ import java.text.Normalizer
 import java.time.DayOfWeek
 import java.util.Locale
 
-/**
- * Utilidades para el horario de un grupo.
- * Los días se guardan como máscara de bits: lunes = 1, martes = 2, miércoles = 4, ...
- * Las horas se guardan en minutos desde la medianoche; -1 significa "sin hora".
- */
 object Horario {
     const val SIN_HORA = -1
 
@@ -16,7 +11,6 @@ object Horario {
     private val ACENTOS = Regex("\\p{Mn}+")
     private val HORA = Regex("(\\d{1,2}):(\\d{2})")
 
-    /** Abreviaturas en orden de lunes a domingo. */
     val ABREVIATURAS = listOf("Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom")
 
     private val CLAVES = listOf("lun", "mar", "mie", "jue", "vie", "sab", "dom")
@@ -27,7 +21,6 @@ object Horario {
 
     fun alternar(dias: Int, dia: DayOfWeek): Int = dias xor bit(dia)
 
-    /** Lee los días escritos a mano, como "Lunes y Miércoles" o "Mar-Jue", sin importar acentos. */
     fun diasDesdeTexto(texto: String): Int {
         val limpio = Normalizer.normalize(texto.lowercase(LOCALE_ES), Normalizer.Form.NFD).replace(ACENTOS, "")
         var dias = 0
@@ -35,7 +28,6 @@ object Horario {
         return dias
     }
 
-    /** Toma las dos primeras horas "hh:mm" del texto como inicio y fin. */
     fun horasDesdeTexto(texto: String): Pair<Int, Int>? {
         val horas = HORA.findAll(texto)
             .mapNotNull { m ->
@@ -51,7 +43,6 @@ object Horario {
     fun formatoHora(minutos: Int): String =
         if (minutos < 0) "--:--" else "%02d:%02d".format(minutos / 60, minutos % 60)
 
-    /** Arma el texto que se muestra, por ejemplo "Lun, Mié y Vie 08:00 - 10:00". */
     fun texto(dias: Int, inicio: Int, fin: Int): String {
         val nombres = DayOfWeek.entries.filter { contiene(dias, it) }.map { ABREVIATURAS[it.value - 1] }
         val parteDias = when (nombres.size) {

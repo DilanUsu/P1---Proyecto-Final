@@ -32,6 +32,8 @@ import androidx.compose.ui.unit.sp
 import com.example.aulaguia.data.entity.Grupo
 import com.example.aulaguia.data.entity.Usuario
 import com.example.aulaguia.ui.componentes.AvatarUsuario
+import com.example.aulaguia.ui.componentes.RecorridoGuia
+import com.example.aulaguia.ui.componentes.guia
 import com.example.aulaguia.data.entity.diasDeClase
 import com.example.aulaguia.data.entity.tieneSalon
 import com.example.aulaguia.ui.theme.*
@@ -44,10 +46,6 @@ import java.time.format.TextStyle
 import java.util.Locale
 
 internal val LOCALE_ES: Locale = Locale.forLanguageTag("es-MX")
-
-// ═══════════════════════════════════════════
-//  Pantalla de Inicio con Calendario y Menú Desplegable Lateral Suave
-// ═══════════════════════════════════════════
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -66,9 +64,10 @@ fun PantallaInicio(
     onVerDetalleSalon: (Int) -> Unit = {},
     onExportar: (Uri) -> Unit = {},
     onImportar: (Uri) -> Unit = {},
-    onVaciarTodo: () -> Unit = {}
+    onVaciarTodo: () -> Unit = {},
+    onAgregarCalendario: (calendarioId: Long?, hasta: LocalDate) -> Unit = { _, _ -> },
+    onQuitarCalendario: () -> Unit = {}
 ) {
-    // Selector de Android para elegir dónde guardar el respaldo (Descargas, Drive, USB...)
     val exportarLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/json")
     ) { uri -> uri?.let(onExportar) }
@@ -77,23 +76,22 @@ fun PantallaInicio(
         ActivityResultContracts.OpenDocument()
     ) { uri -> archivoAImportar = uri }
     var confirmarVaciar by remember { mutableStateOf(false) }
+    var mostrarAvisos by remember { mutableStateOf(false) }
+    var mostrarCalendario by remember { mutableStateOf(false) }
     val exportar = { exportarLauncher.launch("Aulateca-respaldo-${LocalDate.now()}.json") }
 
     var fechaSeleccionada by remember { mutableStateOf(LocalDate.now()) }
     var vistaCompacta by remember { mutableStateOf(false) }
     var menuAbierto by remember { mutableStateOf(false) }
 
-    // El botón atrás cierra el menú lateral en lugar de salir de la app
     BackHandler(enabled = menuAbierto) { menuAbierto = false }
 
-    // Los días de cada grupo se calculan una sola vez cuando cambia la lista, no en cada dibujo
     val diasPorGrupo = remember(grupos) { grupos.associateWith { it.diasDeClase() } }
     val diasConClase = remember(diasPorGrupo) {
         DayOfWeek.entries.filter { d -> diasPorGrupo.values.any { Horario.contiene(it, d) } }.toSet()
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        // ── CONTENIDO PRINCIPAL ──
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -101,7 +99,6 @@ fun PantallaInicio(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 16.dp)
         ) {
-            // ── Barra Superior (Top Header con botón de Menú Derecho) ──
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -109,10 +106,10 @@ fun PantallaInicio(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                // Perfil de usuario (Clickable para editar)
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
+                        .guia("inicio.perfil")
                         .clip(RoundedCornerShape(16.dp))
                         .clickable(onClick = onIrAPerfil)
                         .padding(4.dp)
@@ -139,10 +136,10 @@ fun PantallaInicio(
                     }
                 }
 
-                // Botón del Menú Desplegable (Lado derecho superior)
                 IconButton(
                     onClick = { menuAbierto = true },
                     modifier = Modifier
+                        .guia("inicio.menu")
                         .clip(CircleShape)
                         .background(MaterialTheme.colorScheme.surfaceVariant)
                 ) {
@@ -156,9 +153,8 @@ fun PantallaInicio(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // ── CALENDARIO INTERACTIVO ──
             Card(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().guia("inicio.calendario"),
                 shape = RoundedCornerShape(20.dp),
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surfaceVariant
@@ -176,7 +172,6 @@ fun PantallaInicio(
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            // ── SECCIÓN DE CLASES DEL DÍA SELECCIONADO ──
             val clasesDelDia = remember(fechaSeleccionada, diasPorGrupo) {
                 val dia = fechaSeleccionada.dayOfWeek
                 grupos.filter { Horario.contiene(diasPorGrupo[it] ?: 0, dia) }
@@ -210,8 +205,8 @@ fun PantallaInicio(
                     )
                 }
 
-                // Botón para alternar Vista Compacta / Normal ("hacer más pequeñas las cosas")
                 FilterChip(
+                    modifier = Modifier.guia("inicio.vista"),
                     selected = vistaCompacta,
                     onClick = { vistaCompacta = !vistaCompacta },
                     label = { Text(if (vistaCompacta) "Compacto" else "Normal", fontSize = 12.sp) },
@@ -234,7 +229,7 @@ fun PantallaInicio(
 
             if (clasesDelDia.isEmpty()) {
                 Card(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().guia("inicio.clases"),
                     shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.surface
@@ -267,7 +262,10 @@ fun PantallaInicio(
                     }
                 }
             } else {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(
+                    modifier = Modifier.guia("inicio.clases"),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
                     clasesDelDia.forEach { grupo ->
                         key(grupo.id) {
                         TarjetaClaseDia(
@@ -285,13 +283,11 @@ fun PantallaInicio(
             Spacer(modifier = Modifier.height(28.dp))
         }
 
-        // ── MENÚ DESPLEGABLE LATERAL DERECHO CON ANIMACIÓN SUAVE ──
         AnimatedVisibility(
             visible = menuAbierto,
             enter = fadeIn(animationSpec = tween(250)),
             exit = fadeOut(animationSpec = tween(250))
         ) {
-            // Fondo oscuro semitransparente al tocar cierra el menú
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -323,15 +319,29 @@ fun PantallaInicio(
                 onIrASalones = onIrASalones,
                 onAgregarGrupo = onAgregarGrupo,
                 onAgregarSalon = onAgregarSalon,
+                onAvisos = { mostrarAvisos = true },
+                onCalendario = { mostrarCalendario = true },
                 onCerrarSesion = onCerrarSesion,
                 onExportar = exportar,
                 onImportar = { importarLauncher.launch(arrayOf("application/json", "text/*", "application/octet-stream")) },
                 onVaciar = { confirmarVaciar = true }
             )
         }
+
+        RecorridoGuia("inicio", PasosGuia.INICIO, activa = !menuAbierto)
+        RecorridoGuia("menu", PasosGuia.MENU, activa = menuAbierto)
     }
 
-    // ── Aviso antes de vaciar todo ──
+    if (mostrarAvisos) DialogoAvisos(onCerrar = { mostrarAvisos = false })
+    if (mostrarCalendario) {
+        DialogoCalendario(
+            grupos = grupos,
+            onAgregar = onAgregarCalendario,
+            onQuitar = onQuitarCalendario,
+            onCerrar = { mostrarCalendario = false }
+        )
+    }
+
     if (confirmarVaciar) {
         val nadaQueBorrar = totalGrupos + totalSalones + totalNotas == 0
         AlertDialog(
@@ -371,7 +381,6 @@ fun PantallaInicio(
         )
     }
 
-    // ── Aviso antes de reemplazar los datos con un respaldo ──
     archivoAImportar?.let { uri ->
         AlertDialog(
             onDismissRequest = { archivoAImportar = null },

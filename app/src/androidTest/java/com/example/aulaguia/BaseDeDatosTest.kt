@@ -24,7 +24,6 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class BaseDeDatosTest {
-
     private lateinit var db: AppDatabase
 
     @get:Rule
@@ -57,7 +56,6 @@ class BaseDeDatosTest {
         grupo(usuarioId = 1, salonId = demo)
         db.notaDao().insertar(Nota(salonId = demo, contenido = "nota demo"))
 
-        // La cuenta 2 no ve nada de la demo
         assertEquals(0, db.salonDao().obtenerTodos(2).first().size)
         assertEquals(0, db.grupoDao().obtenerTodos(2).first().size)
         assertEquals(0, db.notaDao().contarNotas(2).first())
@@ -112,7 +110,6 @@ class BaseDeDatosTest {
     fun detectaCorreosRepetidosSinImportarMayusculas() = runBlocking {
         val id = db.usuarioDao().insertar(Usuario(nombre = "Ana", email = "ana@correo.com", contrasena = "x")).toInt()
         assertEquals(1, db.usuarioDao().contarConEmail("ANA@correo.com"))
-        // El propio usuario no cuenta como repetido al editar su perfil
         assertEquals(0, db.usuarioDao().contarConEmail("ana@correo.com", excluirId = id))
     }
 
@@ -125,7 +122,6 @@ class BaseDeDatosTest {
                 "INSERT INTO grupos (id, nombre, materia, salonId, salonNombre, horario, semestre, numAlumnos) " +
                     "VALUES (1, '5A', 'Android', 1, 'Aula (A)', 'Lunes y Miércoles 08:00 - 10:00 AM', '2026A', 30)"
             )
-            // Grupo que apunta a un salón que ya no existe y nota huérfana
             execSQL(
                 "INSERT INTO grupos (id, nombre, materia, salonId, salonNombre, horario, semestre, numAlumnos) " +
                     "VALUES (2, '3B', 'BD', 99, 'Borrado', 'Viernes', '2026A', 0)"
@@ -138,7 +134,7 @@ class BaseDeDatosTest {
 
         nueva.query("SELECT dias, horaInicio, horaFin, numAlumnos FROM grupos WHERE id = 1").use { c ->
             c.moveToFirst()
-            assertEquals(1 or 4, c.getInt(0))   // lunes + miércoles
+            assertEquals(1 or 4, c.getInt(0))
             assertEquals(8 * 60, c.getInt(1))
             assertEquals(10 * 60, c.getInt(2))
             assertEquals(30, c.getInt(3))
@@ -147,7 +143,7 @@ class BaseDeDatosTest {
             c.moveToFirst()
             assertEquals(0, c.getInt(0))
             assertEquals("Sin salón", c.getString(1))
-            assertEquals(16, c.getInt(2))       // viernes
+            assertEquals(16, c.getInt(2))
         }
         nueva.query("SELECT COUNT(*) FROM notas").use { c ->
             c.moveToFirst()

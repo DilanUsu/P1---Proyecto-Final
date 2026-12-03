@@ -23,10 +23,6 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.example.aulaguia.ui.theme.CafePrimario
 
-// ═══════════════════════════════════════════
-//  Pantalla de Inicio de Sesión
-// ═══════════════════════════════════════════
-
 @Composable
 fun PantallaLogin(
     onLoginExitoso: (email: String, contrasena: String) -> Unit,
@@ -55,7 +51,6 @@ fun PantallaLogin(
         ) {
             Spacer(modifier = Modifier.height(32.dp))
 
-            // ── Logo de la app ──
             Image(
                 painter = painterResource(R.drawable.logo_aulateca),
                 contentDescription = "Logo de Aulateca",
@@ -78,7 +73,6 @@ fun PantallaLogin(
 
             Spacer(modifier = Modifier.height(32.dp))
 
-            // ── Formulario ──
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),
@@ -87,7 +81,6 @@ fun PantallaLogin(
                 )
             ) {
                 Column(modifier = Modifier.padding(20.dp)) {
-                    // Campo Email
                     OutlinedTextField(
                         value = email,
                         onValueChange = { email = it },
@@ -103,7 +96,6 @@ fun PantallaLogin(
 
                     Spacer(modifier = Modifier.height(16.dp))
 
-                    // Campo Contraseña
                     OutlinedTextField(
                         value = contrasena,
                         onValueChange = { contrasena = it },
@@ -138,7 +130,6 @@ fun PantallaLogin(
 
                     Spacer(modifier = Modifier.height(24.dp))
 
-                    // Botón Iniciar Sesión
                     Button(
                         onClick = { onLoginExitoso(email.trim(), contrasena) },
                         enabled = !procesando && email.isNotBlank() && contrasena.isNotBlank(),
@@ -163,7 +154,6 @@ fun PantallaLogin(
 
                     Spacer(modifier = Modifier.height(12.dp))
 
-                    // Botón Demo interactivo con datos ficticios
                     OutlinedButton(
                         onClick = onLoginDemo,
                         enabled = !procesando,
@@ -181,7 +171,6 @@ fun PantallaLogin(
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            // ── Crear Cuenta ──
             TextButton(onClick = onIrARegistro) {
                 Text(
                     text = "¿No tienes una cuenta? Regístrate aquí",

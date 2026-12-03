@@ -40,11 +40,6 @@ import java.text.Normalizer
 import java.time.format.TextStyle
 import java.util.Locale
 
-
-// ═══════════════════════════════════════════
-//  COMPONENTE: Tarjeta de Clase (Normal / Compacto)
-// ═══════════════════════════════════════════
-
 @Composable
 internal fun TarjetaClaseDia(
     grupo: Grupo,
@@ -52,7 +47,6 @@ internal fun TarjetaClaseDia(
     onVerSalon: (() -> Unit)?
 ) {
     if (esCompacto) {
-        // ── VISTA COMPACTA ──
         Card(
             modifier = Modifier
                 .fillMaxWidth()
@@ -116,7 +110,6 @@ internal fun TarjetaClaseDia(
             }
         }
     } else {
-        // ── VISTA NORMAL EXPANDIDA ──
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(16.dp),

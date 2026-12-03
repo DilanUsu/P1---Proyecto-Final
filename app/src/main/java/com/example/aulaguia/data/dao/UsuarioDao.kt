@@ -4,14 +4,13 @@ import androidx.room.*
 import com.example.aulaguia.data.entity.Usuario
 import kotlinx.coroutines.flow.Flow
 
-/**
- * Data Access Object para gestionar usuarios localmente.
- */
 @Dao
 interface UsuarioDao {
-
     @Query("SELECT * FROM usuarios WHERE estaActivo = 1 LIMIT 1")
     fun obtenerUsuarioActivo(): Flow<Usuario?>
+
+    @Query("SELECT * FROM usuarios WHERE estaActivo = 1 LIMIT 1")
+    suspend fun usuarioActivo(): Usuario?
 
     @Query("SELECT * FROM usuarios WHERE LOWER(email) = LOWER(:email) LIMIT 1")
     suspend fun obtenerPorEmail(email: String): Usuario?
@@ -34,7 +33,6 @@ interface UsuarioDao {
     @Query("UPDATE usuarios SET estaActivo = 1 WHERE id = :usuarioId")
     suspend fun marcarActivo(usuarioId: Int)
 
-    /** Cierra cualquier sesión abierta y activa al usuario indicado en una sola transacción. */
     @Transaction
     suspend fun iniciarSesion(usuarioId: Int) {
         desloguearTodos()

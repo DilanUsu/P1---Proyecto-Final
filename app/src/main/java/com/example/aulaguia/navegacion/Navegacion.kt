@@ -2,10 +2,6 @@ package com.example.aulaguia.navegacion
 
 import kotlinx.serialization.Serializable
 
-/**
- * Rutas de navegación tipadas: el compilador revisa los argumentos,
- * así no hay errores por escribir mal una ruta o un parámetro.
- */
 sealed interface Ruta {
     @Serializable data object Login : Ruta
     @Serializable data object Registro : Ruta

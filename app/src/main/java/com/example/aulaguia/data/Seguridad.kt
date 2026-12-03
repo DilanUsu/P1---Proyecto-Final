@@ -6,10 +6,6 @@ import java.util.Base64
 import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.PBEKeySpec
 
-/**
- * Las contraseñas se guardan cifradas con PBKDF2 y una sal aleatoria,
- * nunca como texto plano. Formato guardado: pbkdf2$iteraciones$sal$hash
- */
 object Seguridad {
     private const val PREFIJO = "pbkdf2"
     private const val ITERACIONES = 60_000
@@ -25,7 +21,6 @@ object Seguridad {
     fun verificar(contrasena: String, guardada: String): Boolean {
         val partes = guardada.split('$')
         if (partes.size != 4 || partes[0] != PREFIJO) {
-            // Usuarios creados con la versión anterior (texto plano)
             return MessageDigest.isEqual(contrasena.toByteArray(), guardada.toByteArray())
         }
         val iteraciones = partes[1].toIntOrNull() ?: return false
