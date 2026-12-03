@@ -1,11 +1,13 @@
 package com.example.aulaguia.pantallas
 
+import android.content.Intent
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.FormatListBulleted
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -13,8 +15,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.aulaguia.clasico.ListaGruposActivity
 import com.example.aulaguia.data.entity.Grupo
 import com.example.aulaguia.ui.componentes.RecorridoGuia
 import com.example.aulaguia.ui.componentes.guia
@@ -30,6 +34,7 @@ fun PantallaGrupos(
     onEditarGrupo: (Int) -> Unit,
     onEliminarGrupo: (Grupo) -> Unit
 ) {
+    val context = LocalContext.current
     var grupoAEliminar by remember { mutableStateOf<Grupo?>(null) }
     var busqueda by rememberSaveable { mutableStateOf("") }
     val filtrados = remember(grupos, busqueda) {
@@ -51,6 +56,13 @@ fun PantallaGrupos(
                 navigationIcon = {
                     IconButton(onClick = onVolver) {
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Volver")
+                    }
+                },
+                actions = {
+                    IconButton(onClick = {
+                        context.startActivity(Intent(context, ListaGruposActivity::class.java))
+                    }) {
+                        Icon(Icons.AutoMirrored.Rounded.FormatListBulleted, "Ver lista de grupos")
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(

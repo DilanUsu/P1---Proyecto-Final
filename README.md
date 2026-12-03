@@ -44,6 +44,7 @@ app/src/main/java/com/example/aulaguia/
 ├── data/                    Base de datos Room: entidades, DAO, migraciones, respaldo y seguridad
 ├── avisos/                  Notificaciones y alarmas antes de cada clase
 ├── calendario/              Envío de clases al calendario del teléfono
+├── clasico/                 Actividad con Fragmento y RecyclerView (Lista de grupos)
 ├── widget/                  Widget "Próxima clase"
 └── util/                    Horarios, agenda y códigos QR
 ```
@@ -53,8 +54,8 @@ app/src/main/java/com/example/aulaguia/
 | Componente | Dónde se usa |
 |---|---|
 | Intent | Compartir el código QR (`ACTION_SEND`), abrir los ajustes de notificaciones, abrir la app desde un aviso (`PendingIntent`), alarmas con `BroadcastReceiver`, cámara, galería y selector de archivos |
-| Listas (equivalente a RecyclerView) | `LazyColumn` en Mis grupos, Salones y Notas del salón |
-| Pantallas (equivalente a Fragmentos) | Cada pantalla es un composable dentro de un `NavHost` de Navigation Compose |
+| RecyclerView | Pantalla "Lista de grupos" (`clasico/GruposAdapter.kt`), que se abre con el botón de lista en Mis grupos. Las demás listas usan `LazyColumn` |
+| Fragmento | `ListaGruposFragment` dentro de `ListaGruposActivity`, abierta con un Intent explícito. El resto de las pantallas son composables dentro de un `NavHost` |
 | Toast | Mensajes al iniciar sesión, crear cuenta, guardar o actualizar grupos y salones, agregar notas, actualizar el perfil y cerrar sesión |
 | Notificaciones y alarmas | Avisos antes de cada clase |
 | Room | Base de datos local de usuarios, salones, grupos y notas |
@@ -64,6 +65,10 @@ app/src/main/java/com/example/aulaguia/
 ## Tecnologías
 
 Kotlin, Jetpack Compose, Navigation Compose, Room, Jetpack Glance, ZXing, Kotlin Serialization y PBKDF2 para cifrar contraseñas.
+
+## Compilación automática
+
+Cada vez que se sube un cambio a `main`, GitHub Actions compila la app y corre las pruebas (`.github/workflows/android.yml`). El APK queda disponible en la pestaña **Actions** del repositorio.
 
 ## Pruebas
 
