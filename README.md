@@ -2,8 +2,8 @@
 
 App para Android que guía a los maestros a sus salones de clase. Junta en el celular los grupos que da el maestro, los salones donde enseña y cómo llegar a cada uno, con un calendario de clases, avisos antes de cada clase y notas compartidas por salón.
 
-- **Prototipo en Figma:** https://www.figma.com/design/8lCYUD3tIqAAHkENYuUP70
-- **Prototipo navegable:** https://www.figma.com/proto/8lCYUD3tIqAAHkENYuUP70
+- **Prototipo en Figma:** https://www.figma.com/design/nATHS6PXoPi3obarv8dUFP
+- **Prototipo navegable:** https://www.figma.com/proto/nATHS6PXoPi3obarv8dUFP
 
 ## Funciones
 
