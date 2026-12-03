@@ -62,6 +62,9 @@ internal fun CalendarioInteractivo(
         for (dia in 1..totalDias) {
             lista.add(mesActual.atDay(dia))
         }
+        while (lista.size % 7 != 0) {
+            lista.add(null)
+        }
         lista
     }
 
